@@ -143,4 +143,53 @@ printf '{\n  "enabledPlugins": {\n    "brain@claude-brain-kit": true\n  },\n  "c
 assert_eq "$(run_hook --resolve)" "$SB/brain" "enabledPlugins-first layout resolves"
 t_teardown
 
+# oversized notes: notes the connector can write, past the warning size, are counted and the largest named
+fill() { head -c "$1" /dev/zero | tr '\0' 'x' > "$2"; }
+t_setup; retention 3650; mkdir -p "$SB/brain/projects" "$SB/brain/infrastructure/site" "$SB/brain/docs"
+fill 300 "$SB/brain/projects/big.md"; fill 400 "$SB/brain/infrastructure/site/deep.md"; fill 500 "$SB/brain/TODO.md"
+fill 900 "$SB/brain/docs/huge.md"; fill 900 "$SB/brain/projects/huge.txt"     # not connector-writable: ignored
+out=$(BRAIN_NOTE_WARN_BYTES=200 run_hook)
+assert_contains "$out" "size: 3 note(s) over 200 bytes (largest TODO.md, 500)" "oversized notes counted, largest named"
+assert_contains "$out" "brain-remote refuses writes past 100000 characters" "says why it matters"
+assert_lacks "$out" "huge" "docs/ and non-markdown files are not watched"
+assert_eq "$(printf '%s' "$out" | wc -l | tr -d ' ')" "0" "still exactly one line"
+out=$(BRAIN_NOTE_WARN_BYTES=450 run_hook); assert_contains "$out" "size: 1 note(s) over 450 bytes (largest TODO.md, 500)" "only the note past the limit"
+out=$(BRAIN_NOTE_WARN_BYTES=500 run_hook); assert_lacks "$out" "size:" "a note exactly at the limit is quiet"
+out=$(run_hook); assert_lacks "$out" "size:" "default limit: small notes are quiet"
+fill 80000 "$SB/brain/projects/big.md"
+out=$(run_hook); assert_lacks "$out" "size:" "default limit: 80000 bytes exactly is quiet"
+fill 80001 "$SB/brain/projects/big.md"
+out=$(run_hook); assert_contains "$out" "size: 1 note(s) over 80000 bytes (largest projects/big.md, 80001)" "default limit is 80000 bytes"
+for bad in abc "" 99999999999999999999999; do
+  out=$(BRAIN_NOTE_WARN_BYTES=$bad run_hook)
+  assert_contains "$out" "size: 1 note(s) over 80000 bytes" "bad limit [$bad] falls back to the default"
+  assert_eq "$(printf '%s' "$out" | wc -l | tr -d ' ')" "0" "bad limit [$bad]: still one line, no error text"
+done
+t_teardown
+
+# every watched place is watched: the three root files and each of the ten folders
+t_setup; retention 3650
+for d in identity projects devices knowledge infrastructure designs ideas conventions pointers journal; do
+  mkdir -p "$SB/brain/$d"; fill 300 "$SB/brain/$d/n.md"
+  out=$(BRAIN_NOTE_WARN_BYTES=200 run_hook); assert_contains "$out" "(largest $d/n.md, 300)" "$d/ is watched"
+  rm "$SB/brain/$d/n.md"
+done
+for f in INDEX.md CLAUDE.md TODO.md; do
+  cp "$SB/brain/$f" "$SB/keep" 2>/dev/null || : > "$SB/keep"
+  fill 300 "$SB/brain/$f"
+  out=$(BRAIN_NOTE_WARN_BYTES=200 run_hook); assert_contains "$out" "(largest $f, 300)" "$f is watched"
+  cp "$SB/keep" "$SB/brain/$f"
+done
+mkdir -p "$SB/brain/playbooks" "$SB/brain/archive"; fill 300 "$SB/brain/playbooks/n.md"; fill 300 "$SB/brain/archive/n.md"
+out=$(BRAIN_NOTE_WARN_BYTES=200 run_hook); assert_lacks "$out" "size:" "folders the connector cannot write are not watched"
+# a note that cannot be read is skipped without a second line (not on Windows, not as root)
+if ! is_windows && [ "$(id -u)" -ne 0 ]; then
+  mkdir -p "$SB/brain/projects"; fill 300 "$SB/brain/projects/locked.md"; chmod 000 "$SB/brain/projects/locked.md"
+  out=$(BRAIN_NOTE_WARN_BYTES=200 run_hook)
+  assert_eq "$(printf '%s' "$out" | wc -l | tr -d ' ')" "0" "unreadable note: still exactly one line"
+  assert_lacks "$out" "denied" "unreadable note: no error text"
+  chmod 600 "$SB/brain/projects/locked.md"
+fi
+t_teardown
+
 t_report
