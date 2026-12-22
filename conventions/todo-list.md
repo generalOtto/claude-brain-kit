@@ -85,8 +85,8 @@ the conversation, which keeps the brain human-curated by construction.
 ## When the list gets large
 
 Every surface reads and writes `TODO.md`, so keep it far below the connector's limit: a
-note over 100,000 characters is cut on read and refused on write (`docs/voice.md`, Known
-limits). When it grows:
+note over 100,000 characters is cut on read, and a write that leaves it over the limit is
+refused (`docs/voice.md`, Known limits). When it grows:
 
 - Move the done log to its own note, one per year (`todo-done-log-<year>`), and leave a
   one-line pointer under `## Done log`. "Done" then removes the item from `## Active` and

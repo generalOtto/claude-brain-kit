@@ -46,12 +46,13 @@ clone_idle() { [ "$(git -C "$BRAIN" symbolic-ref --short -q HEAD)" = main ] \
 # 100,000 characters and refuses any write that would leave one larger; Claude Code has no
 # such limit. Say so, on stderr, when this commit leaves a note the connector can write (or
 # a file brain_index returns) over $BRAIN_NOTE_WARN_BYTES (default 80000; a file never has
-# fewer bytes than characters, so the warning can only come early). Never fails a publish.
+# fewer bytes than characters, so the warning can only come early). Never fails a publish;
+# quiet when the worktree held nothing of ours to commit.
 # File set shared with hooks/session-start (oversized notes): keep in step.
 warn_oversized() {
   local wt="$1" limit="${BRAIN_NOTE_WARN_BYTES:-80000}" f sz
-  case "$limit" in ''|*[!0-9]*) limit=80000 ;; esac
-  git -C "$wt" diff-tree --root --no-commit-id --name-only -r HEAD 2>/dev/null |
+  case "$limit" in ''|*[!0-9]*|??????????*) limit=80000 ;; esac   # not a number, or too long to compare
+  git -C "$wt" -c core.quotePath=false diff-tree --root --no-commit-id --name-only -r HEAD 2>/dev/null |
   while IFS= read -r f; do
     case "$f" in
       TODO.md|INDEX.md|CLAUDE.md) ;;
@@ -86,7 +87,8 @@ case "${1:-}" in
     git -C "$wt" add -A
     # empty status = retrying after a resolved rebase conflict; skip the commit
     [ -z "$(git -C "$wt" status --porcelain)" ] || git -C "$wt" commit --quiet -m "$msg"
-    warn_oversized "$wt" || true
+    # is there a commit of ours to publish? (an unchanged worktree sits on someone else's commit)
+    mine=true; git -C "$wt" merge-base --is-ancestor HEAD origin/main 2>/dev/null && mine=false
     if ! git -C "$wt" push --quiet origin HEAD:main 2>/dev/null; then
       if online; then
         # lost a push race — replay on the winner's commit. A conflict here is a real
@@ -103,6 +105,8 @@ case "${1:-}" in
         echo "offline: parked on a pending-sync/* branch — run 'brain-write.sh sync' when online" >&2
       fi
     fi
+    # after the push block, so a lost race is measured as merged with the winner's lines
+    if $mine; then warn_oversized "$wt" || true; fi
     git -C "$BRAIN" worktree remove "$wt"
     # fast-forward the shared clone only when it's idle
     if clone_idle; then

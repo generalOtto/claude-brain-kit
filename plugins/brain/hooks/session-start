@@ -162,14 +162,15 @@ esac
 # connector surface without anyone being told. Warn early: any note the connector can
 # write, or a file brain_index returns, over $BRAIN_NOTE_WARN_BYTES (default 80000).
 # Bytes, not characters: a file never has fewer bytes than characters, so the warning
-# can only come early. Local files only: no git, no network, no note content.
+# can only come early. Files on disk, committed or not: no git, no network, no note content.
 # File set shared with bin/brain-write.sh (warn_oversized): keep in step.
 warn_bytes=${BRAIN_NOTE_WARN_BYTES:-80000}
-case "$warn_bytes" in ''|*[!0-9]*) warn_bytes=80000 ;; esac
+case "$warn_bytes" in ''|*[!0-9]*|??????????*) warn_bytes=80000 ;; esac   # not a number, or too long to compare
 big_n=0; big_path=""; big_size=0
 while IFS= read -r f; do
+  case "$f" in "$BRAIN"/*) ;; *) continue ;; esac     # a file name holding a newline must not point elsewhere
   [ -f "$f" ] || continue
-  sz=$(wc -c < "$f" 2>/dev/null | tr -d '[:space:]'); sz=${sz:-0}
+  sz=$( { wc -c < "$f"; } 2>/dev/null | tr -d '[:space:]'); sz=${sz:-0}
   [ "$sz" -gt "$warn_bytes" ] || continue
   big_n=$((big_n + 1))
   if [ "$sz" -gt "$big_size" ]; then big_size=$sz; big_path=${f#"$BRAIN"/}; fi

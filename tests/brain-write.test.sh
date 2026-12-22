@@ -85,6 +85,52 @@ assert_lacks "$err" "big.md" "a write that does not touch the big note is quiet"
 wt=$(W open); echo more >> "$wt/projects/big.md"
 err=$(W publish "$wt" "grow big" 2>&1 >/dev/null)
 assert_lacks "$err" "big.md" "default limit: a 300-byte note is quiet"
+# the default is 80000 bytes, and a bad setting falls back to it
+wt=$(W open); fill 80000 "$wt/projects/big.md"; err=$(W publish "$wt" "at the default" 2>&1 >/dev/null)
+assert_lacks "$err" "big.md" "default limit: 80000 bytes exactly is quiet"
+wt=$(W open); fill 80001 "$wt/projects/big.md"; err=$(W publish "$wt" "past the default" 2>&1 >/dev/null)
+assert_contains "$err" "projects/big.md is now 80001 bytes" "default limit is 80000 bytes"
+for bad in abc "" 99999999999999999999999; do
+  wt=$(W open); echo "$bad." >> "$wt/projects/big.md"; err=$(BRAIN_NOTE_WARN_BYTES=$bad W publish "$wt" "bad limit" 2>&1 >/dev/null)
+  assert_contains "$err" "projects/big.md is now" "bad limit [$bad] falls back to the default"
+  assert_lacks "$err" "expected" "bad limit [$bad]: no error text"
+done
+# a worktree with nothing of ours in it says nothing about the commit it sits on
+wt=$(W open); err=$(BRAIN_NOTE_WARN_BYTES=200 W publish "$wt" "nothing" 2>&1 >/dev/null); rc=$?
+assert_rc $rc 0 "an unchanged worktree publishes cleanly"
+assert_lacks "$err" "is now" "an unchanged worktree is quiet"
+t_teardown
+
+# every watched place is watched on publish: the three root files and each of the ten folders
+t_setup
+wt=$(W open)
+for d in identity projects devices knowledge infrastructure designs ideas conventions pointers journal; do mkdir -p "$wt/$d/sub"; fill 300 "$wt/$d/sub/n.md"; done
+for f in INDEX.md CLAUDE.md TODO.md; do fill 300 "$wt/$f"; done
+mkdir -p "$wt/playbooks" "$wt/archive"; fill 300 "$wt/playbooks/n.md"; fill 300 "$wt/archive/n.md"; fill 300 "$wt/projects/n.txt"
+err=$(BRAIN_NOTE_WARN_BYTES=200 W publish "$wt" "everywhere" 2>&1 >/dev/null)
+for d in identity projects devices knowledge infrastructure designs ideas conventions pointers journal; do assert_contains "$err" "$d/sub/n.md is now 300 bytes" "publish watches $d/"; done
+for f in INDEX.md CLAUDE.md TODO.md; do assert_contains "$err" "brain-write.sh: $f is now 300 bytes" "publish watches $f"; done
+assert_lacks "$err" "playbooks/" "publish ignores playbooks/"; assert_lacks "$err" "archive/" "publish ignores archive/"; assert_lacks "$err" "n.txt" "publish ignores non-markdown"
+assert_eq "$(printf '%s\n' "$err" | grep -c 'is now')" "13" "one warning per watched file"
+# a file name git would quote is still named (not on Windows)
+if ! is_windows; then
+  wt=$(W open); fill 300 "$wt/projects/caf$(printf '\303\251').md"
+  err=$(BRAIN_NOTE_WARN_BYTES=200 W publish "$wt" "accent" 2>&1 >/dev/null)
+  assert_contains "$err" ".md is now 300 bytes" "a non-ASCII file name is still warned about"
+fi
+t_teardown
+
+# a lost push race is measured after the rebase: my part is small, the merged note is not
+t_setup
+wt=$(W open); mkdir -p "$wt/projects"; printf 'l1\nl2\nl3\nl4\nl5\nl6\nl7\nl8\nl9\n' > "$wt/projects/m.md"; W publish "$wt" "base" 2>/dev/null
+wt=$(W open)
+git -C "$SB/other" pull --quiet origin main
+{ fill 150 /dev/stdout; echo; cat "$SB/other/projects/m.md"; } > "$SB/m.tmp"; mv "$SB/m.tmp" "$SB/other/projects/m.md"
+git -C "$SB/other" add -A; git -C "$SB/other" commit --quiet -m "other grows the top"; git -C "$SB/other" push --quiet origin main
+{ fill 150 /dev/stdout; echo; } >> "$wt/projects/m.md"
+err=$(BRAIN_NOTE_WARN_BYTES=200 W publish "$wt" "mine grows the bottom" 2>&1 >/dev/null)
+assert_contains "$(origin_log)" "mine grows the bottom" "the lost race still publishes"
+assert_contains "$err" "projects/m.md is now 329 bytes" "the merged size is what is warned about"
 t_teardown
 
 t_report
