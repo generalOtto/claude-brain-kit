@@ -125,9 +125,10 @@ t_setup
 wt=$(W open); mkdir -p "$wt/projects"; printf 'l1\nl2\nl3\nl4\nl5\nl6\nl7\nl8\nl9\n' > "$wt/projects/m.md"; W publish "$wt" "base" 2>/dev/null
 wt=$(W open)
 git -C "$SB/other" pull --quiet origin main
-{ fill 150 /dev/stdout; echo; cat "$SB/other/projects/m.md"; } > "$SB/m.tmp"; mv "$SB/m.tmp" "$SB/other/projects/m.md"
+xs() { head -c "$1" /dev/zero | tr '\0' 'x'; echo; }   # N x's and a newline on stdout (no /dev/stdout: Linux reopens and truncates it)
+{ xs 150; cat "$SB/other/projects/m.md"; } > "$SB/m.tmp"; mv "$SB/m.tmp" "$SB/other/projects/m.md"
 git -C "$SB/other" add -A; git -C "$SB/other" commit --quiet -m "other grows the top"; git -C "$SB/other" push --quiet origin main
-{ fill 150 /dev/stdout; echo; } >> "$wt/projects/m.md"
+xs 150 >> "$wt/projects/m.md"
 err=$(BRAIN_NOTE_WARN_BYTES=200 W publish "$wt" "mine grows the bottom" 2>&1 >/dev/null)
 assert_contains "$(origin_log)" "mine grows the bottom" "the lost race still publishes"
 assert_contains "$err" "projects/m.md is now 329 bytes" "the merged size is what is warned about"
