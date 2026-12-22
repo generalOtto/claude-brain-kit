@@ -131,6 +131,12 @@ traffic is a rounding error against that. GitHub API usage is far below any limi
   (OAuth — no API token to mint) **as a claude.ai custom connector** — it then mirrors into every
   surface, and Claude can do the dashboard/API steps above (custom domains, DNS records, Access) for you.
   One registration, everywhere; see `docs/zero-friction.md` § the access ladder.
+- **A note over 100,000 characters is read-only through the connector.** `brain_read`
+  returns its first 100,000 characters followed by a truncation notice, and `brain_write`,
+  `brain_append` and `brain_edit` refuse any change that would leave the file larger.
+  Claude Code has no such limit, so a note can grow past it there and nothing says so. The
+  brain plugin (1.5.0 and later) warns at 80,000 bytes, at session start and on every
+  publish. Split a large note by moving whole sections to linked notes.
 - **When Anthropic fixes voice resource-unwrapping**, reads could move back to the
   GitHub connector — but the write path (atomic, guarded, protocol-true) stays
   valuable on every connector surface regardless. Re-test occasionally: in voice,

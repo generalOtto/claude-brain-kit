@@ -82,6 +82,19 @@ Every mutation — stamp, snooze, mute, done, add, run bookkeeping — publishes
 worktree write protocol, like any brain write. All edits happen with {{YOUR_NAME}} in
 the conversation, which keeps the brain human-curated by construction.
 
+## When the list gets large
+
+Every surface reads and writes `TODO.md`, so keep it far below the connector's limit: a
+note over 100,000 characters is cut on read and refused on write (`docs/voice.md`, Known
+limits). When it grows:
+
+- Move the done log to its own note, one per year (`todo-done-log-<year>`), and leave a
+  one-line pointer under `## Done log`. "Done" then removes the item from `## Active` and
+  adds one dated line at the top of that note.
+- Move a long description to a details note for its project, under the same heading. The
+  item keeps its heading, `when`, `next`, `needs` and a `what:` line that points there.
+- Move whole lines. Delete nothing and summarize nothing.
+
 ## Honest limitations
 
 A day with no conversation surfaces nothing — that's what the bridge is for.
