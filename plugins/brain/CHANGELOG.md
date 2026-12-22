@@ -1,5 +1,23 @@
 # brain plugin — changelog
 
+## 1.5.0 — 2026-12-22
+A note can grow past what the brain-remote connector accepts without anyone noticing.
+The connector reads a note only up to 100,000 characters and refuses any write that would
+leave one larger; Claude Code has no such limit. In the brain this kit came from, a
+mission-control note and the to-do list passed 100,000 through Claude Code writes, and for
+six weeks every write to them from claude.ai, voice and phone was refused. The refusal
+shows only in the session that tries, so nothing reported it.
+- **Session start** adds `size: N note(s) over 80000 bytes (largest <path>, <bytes>) — …`
+  to the status line when a note the connector can write (the ten note folders and
+  `TODO.md`), or a file `brain_index` returns (`INDEX.md`, `CLAUDE.md`), is over the
+  warning size. Local file sizes only: no git, no network, no note content.
+- **`brain-write.sh publish`** prints the same warning on stderr, naming each such file in
+  the commit, at the moment the write is made. The publish goes ahead.
+- The size is in bytes, which are never fewer than the characters the connector counts, so
+  the warning can only come early. `BRAIN_NOTE_WARN_BYTES` changes it (default 80000).
+- Tests: `tests/session-start.test.sh` and `tests/brain-write.test.sh` gain the cases
+  (counting, the largest note, unwatched paths, the default, a bad setting).
+
 ## 1.4.1 — 2026-11-03
 Shipping 1.4.0 raised the obvious question: will the devices pick it up by themselves? No.
 Claude Code self-updates a plugin only when its marketplace's auto-update is on, and an

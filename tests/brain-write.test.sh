@@ -68,4 +68,23 @@ t_teardown
 
 t_setup; BRAIN_DIR="$SB/nope" W open >/dev/null 2>&1; assert_rc $? 1 "missing dir exits 1"; t_teardown
 
+# publish warns (stderr) when the commit leaves a connector-writable note over the size limit, and still publishes
+fill() { head -c "$1" /dev/zero | tr '\0' 'x' > "$2"; }
+t_setup
+wt=$(W open); mkdir -p "$wt/projects" "$wt/docs"
+fill 300 "$wt/projects/big.md"; fill 300 "$wt/docs/big.md"; echo ok > "$wt/projects/small.md"
+err=$(BRAIN_NOTE_WARN_BYTES=200 W publish "$wt" "add big" 2>&1 >/dev/null)
+assert_contains "$err" "projects/big.md is now 300 bytes" "publish names the oversized note"
+assert_contains "$err" "brain-remote refuses writes past 100000 characters" "publish says why it matters"
+assert_lacks "$err" "docs/big.md" "publish ignores paths the connector cannot write"
+assert_lacks "$err" "small.md" "publish is quiet about small notes"
+assert_contains "$(origin_log)" "add big" "an oversized note is still published"
+wt=$(W open); echo more >> "$wt/projects/small.md"
+err=$(BRAIN_NOTE_WARN_BYTES=200 W publish "$wt" "touch small" 2>&1 >/dev/null)
+assert_lacks "$err" "big.md" "a write that does not touch the big note is quiet"
+wt=$(W open); echo more >> "$wt/projects/big.md"
+err=$(W publish "$wt" "grow big" 2>&1 >/dev/null)
+assert_lacks "$err" "big.md" "default limit: a 300-byte note is quiet"
+t_teardown
+
 t_report

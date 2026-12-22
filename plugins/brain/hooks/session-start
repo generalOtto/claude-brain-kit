@@ -155,6 +155,32 @@ case "$("$(dirname "${BASH_SOURCE[0]}")/../bin/brain-plugin-autoupdate" status 2
   off) suffix="$suffix | plugin auto-update is off for this marketplace: run /brain:setup" ;;
 esac
 
+# ---- oversized notes ----------------------------------------------------------
+# brain-remote (the connector behind claude.ai, voice and phone) reads a note only up
+# to 100,000 characters and refuses any write that would leave one larger. Claude Code
+# has no such limit, so a note can grow past it here and turn read-only on every
+# connector surface without anyone being told. Warn early: any note the connector can
+# write, or a file brain_index returns, over $BRAIN_NOTE_WARN_BYTES (default 80000).
+# Bytes, not characters: a file never has fewer bytes than characters, so the warning
+# can only come early. Local files only: no git, no network, no note content.
+# File set shared with bin/brain-write.sh (warn_oversized): keep in step.
+warn_bytes=${BRAIN_NOTE_WARN_BYTES:-80000}
+case "$warn_bytes" in ''|*[!0-9]*) warn_bytes=80000 ;; esac
+big_n=0; big_path=""; big_size=0
+while IFS= read -r f; do
+  [ -f "$f" ] || continue
+  sz=$(wc -c < "$f" 2>/dev/null | tr -d '[:space:]'); sz=${sz:-0}
+  [ "$sz" -gt "$warn_bytes" ] || continue
+  big_n=$((big_n + 1))
+  if [ "$sz" -gt "$big_size" ]; then big_size=$sz; big_path=${f#"$BRAIN"/}; fi
+done < <(
+  for f in TODO.md INDEX.md CLAUDE.md; do printf '%s\n' "$BRAIN/$f"; done
+  for d in identity projects devices knowledge infrastructure designs ideas conventions pointers journal; do
+    [ -d "$BRAIN/$d" ] && find "$BRAIN/$d" -type f -name '*.md' -size +"${warn_bytes}"c 2>/dev/null
+  done
+)
+[ "$big_n" -gt 0 ] && suffix="$suffix | size: ${big_n} note(s) over ${warn_bytes} bytes (largest ${big_path}, ${big_size}) — brain-remote refuses writes past 100000 characters: split by moving whole sections to linked notes"
+
 # ---- profile consolidation nudge --------------------------------------------
 # Trigger: first session of any day on which identity/profile.md's Evidence log
 # holds entries newer than its frontmatter `last-consolidated` date (absent →

@@ -108,6 +108,10 @@ fast-forwards the clone and injects exactly one status line into Claude's contex
   parked; sync once you're online
 - `… not wired: run /brain:setup` — the bootloader isn't imported on this machine
 - `… transcripts expire in Nd: run /brain:setup` — retention is still at the default
+- `… size: N note(s) over 80000 bytes (largest <path>, <bytes>) — …` — a note is close to
+  the 100,000 characters past which the brain-remote connector cuts reads and refuses
+  writes; split it by moving whole sections to linked notes. `brain-write.sh publish`
+  prints the same warning the moment a write leaves a note that large
 - `… profile: N unconsolidated evidence entries — run the consolidation pass (see
   conventions/profile-evaluation.md)` — `identity/profile.md`'s evidence log has
   entries newer than its `last-consolidated` frontmatter date and today's the first

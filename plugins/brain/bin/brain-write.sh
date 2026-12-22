@@ -42,6 +42,29 @@ online()     { git -C "$BRAIN" ls-remote --exit-code origin main >/dev/null 2>&1
 clone_idle() { [ "$(git -C "$BRAIN" symbolic-ref --short -q HEAD)" = main ] \
                && [ -z "$(git -C "$BRAIN" status --porcelain)" ]; }
 
+# brain-remote (the connector behind claude.ai, voice and phone) reads a note only up to
+# 100,000 characters and refuses any write that would leave one larger; Claude Code has no
+# such limit. Say so, on stderr, when this commit leaves a note the connector can write (or
+# a file brain_index returns) over $BRAIN_NOTE_WARN_BYTES (default 80000; a file never has
+# fewer bytes than characters, so the warning can only come early). Never fails a publish.
+# File set shared with hooks/session-start (oversized notes): keep in step.
+warn_oversized() {
+  local wt="$1" limit="${BRAIN_NOTE_WARN_BYTES:-80000}" f sz
+  case "$limit" in ''|*[!0-9]*) limit=80000 ;; esac
+  git -C "$wt" diff-tree --root --no-commit-id --name-only -r HEAD 2>/dev/null |
+  while IFS= read -r f; do
+    case "$f" in
+      TODO.md|INDEX.md|CLAUDE.md) ;;
+      identity/*.md|projects/*.md|devices/*.md|knowledge/*.md|infrastructure/*.md|designs/*.md|ideas/*.md|conventions/*.md|pointers/*.md|journal/*.md) ;;
+      *) continue ;;
+    esac
+    [ -f "$wt/$f" ] || continue
+    sz=$(wc -c < "$wt/$f" | tr -d '[:space:]')
+    [ "${sz:-0}" -gt "$limit" ] || continue
+    echo "brain-write.sh: $f is now $sz bytes — brain-remote refuses writes past 100000 characters. Split it: move whole sections to linked notes." >&2
+  done
+}
+
 case "${1:-}" in
   open)
     git -C "$BRAIN" worktree prune   # self-heal worktrees lost to /tmp wipes
@@ -63,6 +86,7 @@ case "${1:-}" in
     git -C "$wt" add -A
     # empty status = retrying after a resolved rebase conflict; skip the commit
     [ -z "$(git -C "$wt" status --porcelain)" ] || git -C "$wt" commit --quiet -m "$msg"
+    warn_oversized "$wt" || true
     if ! git -C "$wt" push --quiet origin HEAD:main 2>/dev/null; then
       if online; then
         # lost a push race — replay on the winner's commit. A conflict here is a real

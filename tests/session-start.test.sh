@@ -143,4 +143,22 @@ printf '{\n  "enabledPlugins": {\n    "brain@claude-brain-kit": true\n  },\n  "c
 assert_eq "$(run_hook --resolve)" "$SB/brain" "enabledPlugins-first layout resolves"
 t_teardown
 
+# oversized notes: notes the connector can write, past the warning size, are counted and the largest named
+fill() { head -c "$1" /dev/zero | tr '\0' 'x' > "$2"; }
+t_setup; retention 3650; mkdir -p "$SB/brain/projects" "$SB/brain/infrastructure/site" "$SB/brain/docs"
+fill 300 "$SB/brain/projects/big.md"; fill 400 "$SB/brain/infrastructure/site/deep.md"; fill 500 "$SB/brain/TODO.md"
+fill 900 "$SB/brain/docs/huge.md"; fill 900 "$SB/brain/projects/huge.txt"     # not connector-writable: ignored
+out=$(BRAIN_NOTE_WARN_BYTES=200 run_hook)
+assert_contains "$out" "size: 3 note(s) over 200 bytes (largest TODO.md, 500)" "oversized notes counted, largest named"
+assert_contains "$out" "brain-remote refuses writes past 100000 characters" "says why it matters"
+assert_lacks "$out" "huge" "docs/ and non-markdown files are not watched"
+assert_eq "$(printf '%s' "$out" | wc -l | tr -d ' ')" "0" "still exactly one line"
+out=$(BRAIN_NOTE_WARN_BYTES=450 run_hook); assert_contains "$out" "size: 1 note(s) over 450 bytes (largest TODO.md, 500)" "only the note past the limit"
+out=$(BRAIN_NOTE_WARN_BYTES=500 run_hook); assert_lacks "$out" "size:" "a note exactly at the limit is quiet"
+out=$(run_hook); assert_lacks "$out" "size:" "default limit: small notes are quiet"
+out=$(BRAIN_NOTE_WARN_BYTES=abc run_hook); assert_lacks "$out" "size:" "a bad limit falls back to the default"
+fill 80001 "$SB/brain/projects/big.md"
+out=$(run_hook); assert_contains "$out" "size: 1 note(s) over 80000 bytes (largest projects/big.md, 80001)" "default limit is 80000 bytes"
+t_teardown
+
 t_report
