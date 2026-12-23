@@ -50,21 +50,23 @@ matching notes, write memories as real commits.
 
 ## Claude Duet
 
-Claude Duet (a main chat, channels, task threads and scheduled runs) has no plugin and no
-hooks: each of its sessions is separate and short-lived, and nothing loads the brain into
-one. It reaches the brain through the [`brain-remote` connector](voice.md), which Duet
-gets from your claude.ai connectors.
+Claude Duet works as a main chat, channels, task threads and scheduled runs. As observed
+in December 2026 (Duet may change), none of its sessions runs the brain plugin's hooks:
+each is separate and short-lived, and nothing loads the brain into one. It reaches the
+brain through the [`brain-remote` connector](voice.md). Set that up first, per that page;
+in our use Duet then had the connector from the claude.ai account's connectors.
 
 Two things make it work:
 
-1. Tell Duet once, in its own rules or memory, to follow `conventions/claude-duet.md` in
-   the brain, and where your project notes are.
+1. Tell Duet once, wherever it keeps standing instructions or memory, to follow
+   `conventions/claude-duet.md` in the brain, and where your project notes are.
 2. Keep that note current. It is the only place a new Duet session learns how to read
    and write the brain.
 
 The rules in short: read the project's note before project work, write after each step
-with `brain_append` or `brain_edit`, one dated journal entry on any day with writes, and
-runs with nobody in the conversation only propose.
+(`brain_append` or `brain_edit` on a note that exists, `brain_write` for a new one), one
+dated journal entry on any day with writes, and runs with nobody in the conversation
+only propose.
 
 ## Obsidian as a viewer (optional)
 
@@ -95,7 +97,7 @@ Every surface is just a different transport to the same repo:
 | Claude Code (satellite device) | GitHub MCP connector + [bootloader stub](bootstrap.md) | full | full (commits via connector) |
 | claude.ai web + mobile | GitHub MCP connector | full | full (commits via connector) |
 | Claude Code web | repo added to session | full | via `claude/` branches |
-| Claude Duet | `brain-remote` connector + `conventions/claude-duet.md` | full | appends and edits via connector |
+| Claude Duet | `brain-remote` connector + `conventions/claude-duet.md` | full | appends, edits and new notes via connector |
 | Claude Code, no clone, no claude.ai connector (API-key/Bedrock/Vertex auth) | `brain-remote` plugin → your remote server ([rule table](bootstrap.md#which-registration-reaches-the-brain--the-rule)) | full | full (guarded atomic commits) |
 | Any browser, worst case | github.com itself | full | GitHub's editor |
 
