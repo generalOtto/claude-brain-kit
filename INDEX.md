@@ -30,6 +30,7 @@ category, not per idea).
 - [Access & secrets — least friction, no surface gating](conventions/access-and-secrets.md) — Every surface gets the same access; add connectors once on claude.ai; official OAuth connectors before raw keys, keys before asking
 - [Context hygiene](conventions/context-hygiene.md) — Keep tool output out of the session: bulk reads/rewrites in a subagent, targeted edits over whole-file writes, shell output trimmed at the source
 - [Evidence before claims](conventions/evidence-before-claims.md) — Verify against the actual source before stating a claim; quote over paraphrase; check state before retrying a write
+- [Claude Duet and the brain](conventions/claude-duet.md) — How Claude Duet uses the brain: project note first, write after each step, a journal entry a day, never unattended
 - [Persist when blocked](conventions/persist-when-blocked.md) — On a denied tool or permission, try 2–3 different routes before reporting blocked, and leave a trace of the blocker
 
 ## ideas/ — idea seeds by category (one INDEX line per category by design)
