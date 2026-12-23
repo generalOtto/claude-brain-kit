@@ -1,5 +1,25 @@
 # brain plugin — changelog
 
+## 1.6.0 — unreleased
+The plugin assumed a local clone of the brain. Installed where there is none and the brain is
+reachable only through the brain-remote connector (a plugin synced from the claude.ai account
+into Claude Duet or a cloud session), its session-start line said only "no clone found".
+
+- **Session start without a clone** now prints one line that serves both cases: a
+  connector-only session is told to call `brain_index`, follow the bootloader it returns and
+  read `conventions/claude-duet.md` if the catalog lists it, and that no hook checks the
+  journal there; a computer that needs setup is still told to run `/brain:setup`. The hook
+  cannot tell the two apart and cannot call the connector itself.
+- **One copy per event.** The same plugin can be installed twice on one machine (from the
+  marketplace and synced from the account). Both copies get every hook event, so the status
+  line would print twice and the journal guard would block twice. The first copy to claim a
+  session's event handles it; the other is silent. A claim is an empty folder under
+  `~/.config/claude-brain/events`, removed after an hour. With no session id in the hook's
+  input nothing is claimed and the hooks run as before. Which copy wins is not chosen: with
+  two different versions installed, either may answer.
+- Not tested where it matters: whether Claude Duet runs an account plugin's hooks at all.
+- Tests: `tests/session-start.test.sh` and `tests/journal-guard.test.sh` gain the cases.
+
 ## 1.5.0 — 2026-12-22
 A note can grow past what the brain-remote connector accepts without anyone noticing.
 The connector reads a note only up to 100,000 characters and refuses any write that would

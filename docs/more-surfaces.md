@@ -68,6 +68,10 @@ The rules in short: read the project's note before project work, write after eac
 dated journal entry on any day with writes, and runs with nobody in the conversation
 only propose.
 
+If a Duet session does run the plugin (synced from your claude.ai account), plugin 1.6.0
+and later print a session-start line there that says to load the brain through the
+connector. Whether Duet runs a plugin's hooks is not something we have seen yet.
+
 ## Obsidian as a viewer (optional)
 
 The brain doubles as a perfectly ordinary [Obsidian](https://obsidian.md) vault — the

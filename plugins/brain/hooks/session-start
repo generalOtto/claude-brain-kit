@@ -13,6 +13,7 @@
 #   - ALWAYS exits 0 — a brain problem must never break session start.
 #   - Never hangs — no terminal prompts, bounded ssh connect, hard timeout where
 #     coreutils provides one.
+#   - One copy per event — a second installed copy of the plugin stays silent (first_copy).
 #   - Report-only beyond the ff-pull — never runs sync, never touches worktrees,
 #     never dumps note content into context.
 #
@@ -78,8 +79,32 @@ case "${1:-}" in
   --check-wired) BRAIN=$(resolve_brain) || { echo "not wired: no brain clone found"; exit 1; }; check_wired "$BRAIN"; exit $? ;;
 esac
 
+# ---- one copy per event ------------------------------------------------------------
+# The plugin can be installed twice on one machine (from the marketplace and synced from the
+# claude.ai account); both copies then get every hook event. The first to claim an event
+# handles it and the other stays silent. A claim is a directory named for the event, the
+# session and the second, so claiming is atomic. No session id on stdin: no claim, run as before.
+first_copy() {                     # $1 = event name, $2 = hook input JSON; returns 1 = another copy has it
+  local sid d now i
+  sid=$(printf '%s' "$2" | sed -n 's/.*"session_id"[[:space:]]*:[[:space:]]*"\([A-Za-z0-9_-]*\)".*/\1/p' | head -1)
+  [ -n "$sid" ] || return 0
+  d="$HOME/.config/claude-brain/events"
+  mkdir -p "$d" 2>/dev/null || return 0
+  find "$d" -mindepth 1 -maxdepth 1 -type d -mmin +60 -exec rmdir {} + 2>/dev/null
+  now=$(date +%s)
+  for i in 1 2 3; do [ -d "$d/$1.$sid.$((now - i))" ] && return 1; done
+  mkdir "$d/$1.$sid.$now" 2>/dev/null || return 1
+  return 0
+}
+
 # ---- status mode -------------------------------------------------------------------
-BRAIN=$(resolve_brain) || { echo "brain: no clone found — set the plugin's brain_dir option or clone to ~/claude-brain, then run /brain:setup"; exit 0; }
+input=""
+if [ ! -t 0 ]; then IFS= read -r -t 2 -d '' input || true; fi      # the hook's JSON; never wait on an open pipe
+first_copy session-start "$input" || exit 0
+# No clone: either a computer that still needs setup, or a session that can only reach the brain
+# through the brain-remote connector (Claude Duet, a cloud session). The hook cannot tell which, and
+# cannot call the connector itself, so the line covers both.
+BRAIN=$(resolve_brain) || { echo "brain: no clone found on this machine — if the brain-remote connector's tools are listed here (brain_index, brain_read), this is a connector-only session: load a tool's schema, call brain_index now, follow the bootloader it returns, and read conventions/claude-duet.md if the catalog lists it; no hook checks the journal here, so write the day's entry yourself. On a computer of your own instead: set the plugin's brain_dir option or clone to ~/claude-brain, then run /brain:setup"; exit 0; }
 git -C "$BRAIN" rev-parse --git-dir >/dev/null 2>&1 || { echo "brain: clone at $BRAIN is missing or broken — brain may be stale"; exit 0; }
 
 export GIT_TERMINAL_PROMPT=0
