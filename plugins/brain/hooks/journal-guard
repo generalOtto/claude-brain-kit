@@ -48,11 +48,30 @@ resolve_brain() {
   normpath "$d"
 }
 
+# ---- one copy per event (copied verbatim from hooks/session-start — keep identical) --
+# The plugin can be installed twice on one machine (from the marketplace and synced from the
+# claude.ai account); both copies then get every hook event. The first to claim an event
+# handles it and the other stays silent. A claim is a directory named for the event, the
+# session and the second, so claiming is atomic. No session id on stdin: no claim, run as before.
+first_copy() {                     # $1 = event name, $2 = hook input JSON; returns 1 = another copy has it
+  local sid d now i
+  sid=$(printf '%s' "$2" | sed -n 's/.*"session_id"[[:space:]]*:[[:space:]]*"\([A-Za-z0-9_-]*\)".*/\1/p' | head -1)
+  [ -n "$sid" ] || return 0
+  d="$HOME/.config/claude-brain/events"
+  mkdir -p "$d" 2>/dev/null || return 0
+  find "$d" -mindepth 1 -maxdepth 1 -type d -mmin +60 -exec rmdir {} + 2>/dev/null
+  now=$(date +%s)
+  for i in 1 2 3; do [ -d "$d/$1.$sid.$((now - i))" ] && return 1; done
+  mkdir "$d/$1.$sid.$now" 2>/dev/null || return 1
+  return 0
+}
+
 # ---- 1. stop_hook_active: never block twice in a row --------------------------
 input=$(cat 2>/dev/null || true)
 if printf '%s' "$input" | grep -Eq '"stop_hook_active"[[:space:]]*:[[:space:]]*true'; then
   exit 0
 fi
+first_copy stop "$input" || exit 0
 
 # ---- opt-out --------------------------------------------------------------------
 [ "${BRAIN_JOURNAL_GUARD:-}" = "off" ] && exit 0
