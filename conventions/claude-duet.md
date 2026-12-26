@@ -8,7 +8,7 @@ type: feedback
 
 Claude Duet works as a main chat, channels, task threads and scheduled runs. Each is a
 separate, short-lived session. As observed in December 2026 (Duet may change), none of
-them runs the brain plugin's hooks, so nothing pulls the brain, prints its status line or
+them has been seen to run the brain plugin's hooks, so nothing pulls the brain, prints its status line or
 checks for a journal entry: each session has to follow this note. They reach the brain
 through the `brain-remote` connector (set up per `docs/voice.md`); load a tool's schema
 before its first call.

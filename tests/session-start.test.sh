@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # shellcheck source=lib.sh
 source "$(dirname "$0")/lib.sh"
-run_hook() { bash "$HOOK" "$@" 2>&1; }
+run_hook() { bash "$HOOK" "$@" 2>&1 </dev/null; }
 # Git Bash turns `ln -s` on a directory into a COPY, so brain-link is a distinct clone
 # there; the test therefore points BRAIN_DIR at brain-link itself on every platform.
 wire() { printf '@~/brain-link/CLAUDE.md\n' > "$HOME/.claude/CLAUDE.md"; ln -s "$SB/brain" "$HOME/brain-link" 2>/dev/null || cp -r "$SB/brain" "$HOME/brain-link"; export BRAIN_DIR="$HOME/brain-link"; }
@@ -190,6 +190,50 @@ if ! is_windows && [ "$(id -u)" -ne 0 ]; then
   assert_lacks "$out" "denied" "unreadable note: no error text"
   chmod 600 "$SB/brain/projects/locked.md"
 fi
+t_teardown
+
+# ---- no clone: one line that serves a connector-only session and a computer needing setup
+t_setup; unset BRAIN_DIR
+out=$(run_hook)
+assert_contains "$out" "brain: no clone found" "no clone: still starts the same way"
+assert_contains "$out" "call brain_index now" "no clone: tells a connector-only session how to load the brain"
+assert_contains "$out" "run /brain:setup" "no clone: still tells a computer how to set up"
+assert_eq "$(printf '%s' "$out" | wc -l | tr -d ' ')" "0" "no clone: exactly one line"
+t_teardown
+
+# ---- two installed copies: the first to claim a session's event prints, the second is silent
+t_setup; retention 3650
+ev() { printf '{"session_id":"%s","hook_event_name":"SessionStart"}' "$1" | bash "$HOOK" 2>&1; }
+a=$(ev s-one); b=$(ev s-one)
+assert_contains "$a" "brain: " "first copy prints the status line"
+assert_eq "$b" "" "second copy in the same session is silent"
+c=$(ev s-two); assert_contains "$c" "brain: " "another session is not silenced"
+d=$(printf '{"hook_event_name":"SessionStart"}' | bash "$HOOK" 2>&1); e=$(printf '{"hook_event_name":"SessionStart"}' | bash "$HOOK" 2>&1)
+assert_contains "$d" "brain: " "no session id: prints"; assert_contains "$e" "brain: " "no session id: never silenced"
+f=$(printf '{"session_id":"../../x"}' | bash "$HOOK" 2>&1); assert_contains "$f" "brain: " "a session id with path characters is ignored"
+stray=$(find "$HOME/.config/claude-brain/events" -mindepth 1 -maxdepth 1 ! -name 'session-start.s-*' | wc -l | tr -d ' ')
+[ -e "$HOME/.config/x" ] || [ -e "$HOME/x" ] && stray=outside
+assert_eq "$stray" "0" "and claims nothing for it, inside or outside the events folder"
+# the same session's next event (after /clear) is its own: an old claim does not silence it
+for old in "$HOME/.config/claude-brain/events"/session-start.s-one.*; do mv "$old" "$HOME/.config/claude-brain/events/session-start.s-one.1000"; done
+g=$(ev s-one); assert_contains "$g" "brain: " "a later event in the same session prints again"
+# a claim made two seconds ago by the other copy still counts; one made ten seconds ago does not
+E="$HOME/.config/claude-brain/events"; mkdir "$E/session-start.s-four.$(( $(date +%s) - 2 ))"
+j=$(ev s-four); assert_eq "$j" "" "a claim two seconds old silences this copy"
+mkdir "$E/session-start.s-five.$(( $(date +%s) - 10 ))"
+k=$(ev s-five); assert_contains "$k" "brain: " "a claim ten seconds old does not"
+# old claims are cleared; a claims folder that cannot be written never silences the plugin
+mkdir "$E/session-start.s-old.1"; touch -t 202001010000 "$E/session-start.s-old.1"
+ev s-six >/dev/null; assert_eq "$(find "$E" -name 'session-start.s-old.1' | wc -l | tr -d ' ')" "0" "claims older than an hour are removed"
+if ! is_windows && [ "$(id -u)" -ne 0 ]; then
+  chmod 555 "$E"; l=$(ev s-seven); m=$(ev s-seven); chmod 755 "$E"
+  assert_contains "$l" "brain: " "unwritable claims folder: still prints"; assert_contains "$m" "brain: " "unwritable claims folder: every copy prints"
+fi
+# closed stdin: one line, nothing on stderr
+n=$(bash "$HOOK" 2>&1 <&-); assert_eq "$(printf '%s' "$n" | wc -l | tr -d ' ')" "0" "closed stdin: exactly one line, no error text"
+# with no clone the second copy is silent too
+unset BRAIN_DIR; h=$(ev s-three); i=$(ev s-three)
+assert_contains "$h" "no clone found" "no clone, first copy prints"; assert_eq "$i" "" "no clone, second copy silent"
 t_teardown
 
 t_report

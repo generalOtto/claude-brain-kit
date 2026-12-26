@@ -68,4 +68,21 @@ assert_eq "$out" "" "no brain dir: silent"
 assert_rc "$rc" 0 "no brain dir: exit 0"
 t_teardown
 
+# ---- two installed copies: only the first to claim a stop blocks
+t_setup; backdate_init; commit_today
+sj() { printf '{"session_id":"%s","hook_event_name":"Stop","stop_hook_active":false}' "$1"; }
+a=$(run_guard "$(sj g-one)"); b=$(run_guard "$(sj g-one)")
+assert_contains "$a" '"decision":"block"' "first copy blocks"
+assert_eq "$b" "" "second copy in the same session is silent"
+c=$(run_guard "$(sj g-two)"); assert_contains "$c" '"decision":"block"' "another session still blocks"
+for old in "$HOME/.config/claude-brain/events"/stop.g-one.*; do mv "$old" "$HOME/.config/claude-brain/events/stop.g-one.1000"; done
+d=$(run_guard "$(sj g-one)"); assert_contains "$d" '"decision":"block"' "a later stop in the same session blocks again"
+# an opted-out guard claims nothing; an unwritable claims folder never silences the guard
+out=$(printf '%s' "$(sj g-off)" | BRAIN_JOURNAL_GUARD=off bash "$GUARD" 2>&1); assert_eq "$out" "" "opt-out: silent"
+assert_eq "$(find "$HOME/.config/claude-brain/events" -name '*g-off*' | wc -l | tr -d ' ')" "0" "opt-out: no claim written"
+if [ "$(id -u)" -ne 0 ]; then case "$(uname -s)" in MINGW*|MSYS*|CYGWIN*) ;; *)
+  chmod 555 "$HOME/.config/claude-brain/events"; e=$(run_guard "$(sj g-ro)"); chmod 755 "$HOME/.config/claude-brain/events"
+  assert_contains "$e" '"decision":"block"' "unwritable claims folder: still blocks" ;; esac; fi
+t_teardown
+
 t_report
