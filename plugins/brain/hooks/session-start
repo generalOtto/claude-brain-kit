@@ -93,18 +93,21 @@ first_copy() {                     # $1 = event name, $2 = hook input JSON; retu
   find "$d" -mindepth 1 -maxdepth 1 -type d -mmin +60 -exec rmdir {} + 2>/dev/null
   now=$(date +%s)
   for i in 1 2 3; do [ -d "$d/$1.$sid.$((now - i))" ] && return 1; done
-  mkdir "$d/$1.$sid.$now" 2>/dev/null || return 1
+  # lost only when the other copy made this very folder; a folder that cannot be made (read-only, full disk) must not silence the plugin
+  mkdir "$d/$1.$sid.$now" 2>/dev/null || { [ -d "$d/$1.$sid.$now" ] && return 1; return 0; }
   return 0
 }
 
 # ---- status mode -------------------------------------------------------------------
 input=""
-if [ ! -t 0 ]; then IFS= read -r -t 2 -d '' input || true; fi      # the hook's JSON; never wait on an open pipe
+# the hook's JSON; never wait on an open pipe. bash 3.2 drops what it read when the wait runs out, so a
+# pipe left open costs 2 s and the claim, never the status line.
+if [ ! -t 0 ]; then IFS= read -r -t 2 -d '' input 2>/dev/null || true; fi
 first_copy session-start "$input" || exit 0
 # No clone: either a computer that still needs setup, or a session that can only reach the brain
 # through the brain-remote connector (Claude Duet, a cloud session). The hook cannot tell which, and
 # cannot call the connector itself, so the line covers both.
-BRAIN=$(resolve_brain) || { echo "brain: no clone found on this machine — if the brain-remote connector's tools are listed here (brain_index, brain_read), this is a connector-only session: load a tool's schema, call brain_index now, follow the bootloader it returns, and read conventions/claude-duet.md if the catalog lists it; no hook checks the journal here, so write the day's entry yourself. On a computer of your own instead: set the plugin's brain_dir option or clone to ~/claude-brain, then run /brain:setup"; exit 0; }
+BRAIN=$(resolve_brain) || { echo "brain: no clone found on this machine — if the brain-remote connector's tools are listed here (brain_index, brain_read), this is a connector-only session: load a tool's schema, call brain_index now (with bootloader: true if no bootloader comes back), follow that bootloader, and read conventions/claude-duet.md if the catalog lists it; no hook checks the journal here, so write the day's entry yourself. On a computer of your own instead: set the plugin's brain_dir option or clone to ~/claude-brain, then run /brain:setup"; exit 0; }
 git -C "$BRAIN" rev-parse --git-dir >/dev/null 2>&1 || { echo "brain: clone at $BRAIN is missing or broken — brain may be stale"; exit 0; }
 
 export GIT_TERMINAL_PROMPT=0

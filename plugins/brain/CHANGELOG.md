@@ -1,6 +1,6 @@
 # brain plugin — changelog
 
-## 1.6.0 — unreleased
+## 1.6.0 — 2026-12-27
 The plugin assumed a local clone of the brain. Installed where there is none and the brain is
 reachable only through the brain-remote connector (a plugin synced from the claude.ai account
 into Claude Duet or a cloud session), its session-start line said only "no clone found".
@@ -16,7 +16,11 @@ into Claude Duet or a cloud session), its session-start line said only "no clone
   session's event handles it; the other is silent. A claim is an empty folder under
   `~/.config/claude-brain/events`, removed after an hour. With no session id in the hook's
   input nothing is claimed and the hooks run as before. Which copy wins is not chosen: with
-  two different versions installed, either may answer.
+  two different versions installed, either may answer. A claims folder that cannot be
+  written silences nothing. Known edges: a second event of the same session within three
+  seconds is taken for the other copy's (one status line or one journal block is skipped,
+  the next one comes as usual), and a copy older than 1.6.0 claims nothing, so it always
+  answers beside a newer one.
 - Not tested where it matters: whether Claude Duet runs an account plugin's hooks at all.
 - Tests: `tests/session-start.test.sh` and `tests/journal-guard.test.sh` gain the cases.
 

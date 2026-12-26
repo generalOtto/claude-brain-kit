@@ -70,7 +70,7 @@ only propose.
 
 If a Duet session does run the plugin (synced from your claude.ai account), plugin 1.6.0
 and later print a session-start line there that says to load the brain through the
-connector. Whether Duet runs a plugin's hooks is not something we have seen yet.
+connector. Whether Duet runs an account plugin's hooks has not been verified.
 
 ## Obsidian as a viewer (optional)
 

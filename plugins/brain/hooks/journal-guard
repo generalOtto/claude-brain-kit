@@ -62,7 +62,8 @@ first_copy() {                     # $1 = event name, $2 = hook input JSON; retu
   find "$d" -mindepth 1 -maxdepth 1 -type d -mmin +60 -exec rmdir {} + 2>/dev/null
   now=$(date +%s)
   for i in 1 2 3; do [ -d "$d/$1.$sid.$((now - i))" ] && return 1; done
-  mkdir "$d/$1.$sid.$now" 2>/dev/null || return 1
+  # lost only when the other copy made this very folder; a folder that cannot be made (read-only, full disk) must not silence the plugin
+  mkdir "$d/$1.$sid.$now" 2>/dev/null || { [ -d "$d/$1.$sid.$now" ] && return 1; return 0; }
   return 0
 }
 
@@ -71,10 +72,10 @@ input=$(cat 2>/dev/null || true)
 if printf '%s' "$input" | grep -Eq '"stop_hook_active"[[:space:]]*:[[:space:]]*true'; then
   exit 0
 fi
-first_copy stop "$input" || exit 0
 
 # ---- opt-out --------------------------------------------------------------------
 [ "${BRAIN_JOURNAL_GUARD:-}" = "off" ] && exit 0
+first_copy stop "$input" || exit 0
 
 # ---- 2. resolve the brain dir --------------------------------------------------
 BRAIN=$(resolve_brain) || exit 0
