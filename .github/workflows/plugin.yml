@@ -16,12 +16,15 @@ jobs:
           test -x plugins/brain/hooks/session-start
           test -x plugins/brain/hooks/journal-guard
           test -x plugins/brain/hooks/run-hook.cmd
+          test -x plugins/brain-connector/hooks/session-start
+          test -x plugins/brain-connector/hooks/run-hook.cmd
+          test ! -e plugins/brain-connector/bin   # claude.ai refuses a plugin with a top-level bin/
           test -x plugins/brain/bin/brain-write.sh
           test -x plugins/brain/bin/brain-secret
           test -x plugins/brain/bin/brain-keepalive-install
           test -x plugins/brain/bin/brain-kit-update
           command -v shellcheck >/dev/null || { sudo apt-get update -q && sudo apt-get install -y -q shellcheck; }
-          shellcheck -S warning plugins/brain/hooks/session-start plugins/brain/hooks/journal-guard plugins/brain/bin/brain-write.sh plugins/brain/bin/brain-secret plugins/brain/bin/brain-keepalive-install plugins/brain/bin/brain-kit-update plugins/brain/bin/brain-plugin-autoupdate tests/lib.sh tests/session-start.test.sh tests/profile-trigger.test.sh tests/journal-guard.test.sh tests/brain-write.test.sh tests/brain-secret.test.sh tests/brain-keepalive-install.test.sh tests/kit-update.test.sh tests/brain-plugin-autoupdate.test.sh tests/brain-remote-setup.test.sh tests/run.sh
+          shellcheck -S warning plugins/brain/hooks/session-start plugins/brain/hooks/journal-guard plugins/brain-connector/hooks/session-start plugins/brain/bin/brain-write.sh plugins/brain/bin/brain-secret plugins/brain/bin/brain-keepalive-install plugins/brain/bin/brain-kit-update plugins/brain/bin/brain-plugin-autoupdate tests/lib.sh tests/session-start.test.sh tests/profile-trigger.test.sh tests/journal-guard.test.sh tests/brain-write.test.sh tests/brain-secret.test.sh tests/brain-keepalive-install.test.sh tests/kit-update.test.sh tests/brain-plugin-autoupdate.test.sh tests/brain-remote-setup.test.sh tests/brain-connector.test.sh tests/run.sh
       - name: Bash tests
         run: |
           # brain-secret's jq fallback tests skip themselves where jq is missing
@@ -34,4 +37,5 @@ jobs:
           npm install -g @anthropic-ai/claude-code
           claude plugin validate --strict .
           claude plugin validate --strict plugins/brain
+          claude plugin validate --strict plugins/brain-connector
           claude plugin validate --strict plugins/brain-remote

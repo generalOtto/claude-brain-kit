@@ -1,0 +1,8 @@
+{
+  "name": "brain-connector",
+  "version": "1.0.0",
+  "description": "Loads your brain where there is no local clone: a session in Claude Duet, Cowork or the cloud is told at its start to read the brain through the brain-remote connector. Made to be installed on your claude.ai account, beside the brain plugin on your computers, where it stays silent.",
+  "author": { "name": "claude-brain-kit" },
+  "homepage": "https://github.com/generalOtto/claude-brain-kit",
+  "license": "MIT"
+}

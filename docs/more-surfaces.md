@@ -51,26 +51,32 @@ matching notes, write memories as real commits.
 ## Claude Duet
 
 Claude Duet works as a main chat, channels, task threads and scheduled runs. As observed
-in December 2026 (Duet may change), none of its sessions runs the brain plugin's hooks:
-each is separate and short-lived, and nothing loads the brain into one. It reaches the
+in December 2026 (Duet may change), each of its sessions is separate and short-lived, and
+the brain plugin on your computers never reaches one. It reaches the
 brain through the [`brain-remote` connector](voice.md). Set that up first, per that page;
 in our use Duet then had the connector from the claude.ai account's connectors.
 
-Two things make it work:
+Three things make it work:
 
-1. Tell Duet once, wherever it keeps standing instructions or memory, to follow
+1. Put the `brain-connector` plugin on your claude.ai account: on claude.ai, **Customize >
+   Plugins > Add**, then either the marketplace `generalOtto/claude-brain-kit` or an upload
+   of the zipped `plugins/brain-connector` folder. It tells each new session to load the
+   brain. The `brain` plugin itself cannot go there: claude.ai refuses a plugin with a
+   top-level `bin/`. Claude Code syncs account plugins onto your computers too; there its
+   hook stays silent when it finds the brain plugin or a clone (the `load-brain` skill is
+   still listed). On Windows the hook needs Git for Windows, like the brain plugin's.
+2. Tell Duet once, wherever it keeps standing instructions or memory, to follow
    `conventions/claude-duet.md` in the brain, and where your project notes are.
-2. Keep that note current. It is the only place a new Duet session learns how to read
-   and write the brain.
+3. Keep `conventions/claude-duet.md` current. It is where a new Duet session learns how to
+   read and write the brain.
 
 The rules in short: read the project's note before project work, write after each step
 (`brain_append` or `brain_edit` on a note that exists, `brain_write` for a new one), one
 dated journal entry on any day with writes, and runs with nobody in the conversation
 only propose.
 
-If a Duet session does run the plugin (synced from your claude.ai account), plugin 1.6.0
-and later print a session-start line there that says to load the brain through the
-connector. Whether Duet runs an account plugin's hooks has not been verified.
+In a new Duet session the plugin's line can arrive after the first step, which is
+why step 2 still matters. No hook checks for a journal entry there.
 
 ## Obsidian as a viewer (optional)
 
@@ -101,7 +107,7 @@ Every surface is just a different transport to the same repo:
 | Claude Code (satellite device) | GitHub MCP connector + [bootloader stub](bootstrap.md) | full | full (commits via connector) |
 | claude.ai web + mobile | GitHub MCP connector | full | full (commits via connector) |
 | Claude Code web | repo added to session | full | via `claude/` branches |
-| Claude Duet | `brain-remote` connector + `conventions/claude-duet.md` | full | appends, edits and new notes via connector |
+| Claude Duet | `brain-remote` connector + `brain-connector` plugin + `conventions/claude-duet.md` | full | appends, edits and new notes via connector |
 | Claude Code, no clone, no claude.ai connector (API-key/Bedrock/Vertex auth) | `brain-remote` plugin → your remote server ([rule table](bootstrap.md#which-registration-reaches-the-brain--the-rule)) | full | full (guarded atomic commits) |
 | Any browser, worst case | github.com itself | full | GitHub's editor |
 
