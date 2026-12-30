@@ -11,6 +11,7 @@ graph TD
     A[Private GitHub repo<br/>= the brain] -->|"@import stub"| B[~/.claude/CLAUDE.md<br/>loads every Claude Code session]
     A -->|GitHub MCP connector| C[claude.ai web + mobile app]
     A -->|git clone + plugin| D[Your other machines]
+    A -->|"brain-remote connector + brain-connector plugin"| G[Claude Duet<br/>every new session]
     B --> E[Recall: INDEX.md first,<br/>then only matching notes]
     B --> F[Writes: note + INDEX line<br/>own worktree → push to main]
 ```
