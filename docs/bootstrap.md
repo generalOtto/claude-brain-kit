@@ -48,8 +48,8 @@ client-side ways to register it, plus the clone. Every surface is exactly one ro
 | Claude Code with **no clone and no mirrored connector**: API-key / Bedrock / Vertex auth, an org that disabled custom connectors, or a machine you refuse to put a deploy key on | the **`brain-remote` plugin**: `claude plugin marketplace add generalOtto/claude-brain-kit && claude plugin install brain-remote@claude-brain-kit`, paste the server URL when prompted | **Yes — this is the only case.** The plugin also sends `x-brain-surface: claude-code`, which makes `brain_index` skip the bootloader. |
 
 Why one registration cannot do both jobs: the connector is a claude.ai account
-object (claude.ai cannot load Claude Code plugins, so a plugin never reaches voice or
-mobile) and the plugin is a Claude Code object (API-key sessions never see claude.ai
+object (claude.ai ignores a plugin's MCP server when its URL is a user setting, as here, so
+the plugin never reaches voice or mobile) and the plugin is a Claude Code object (API-key sessions never see claude.ai
 connectors). The server is shared; the two registries are Anthropic's.
 
 ### Satellite mode (~1 minute, zero installs)

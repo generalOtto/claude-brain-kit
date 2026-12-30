@@ -7,10 +7,10 @@ type: feedback
 # Claude Duet and the brain
 
 Claude Duet works as a main chat, channels, task threads and scheduled runs. Each is a
-separate, short-lived session. As observed in December 2026 (Duet may change), none of
-them has been seen to run the brain plugin's hooks, so nothing pulls the brain, prints its status line or
-checks for a journal entry: each session has to follow this note. They reach the brain
-through the `brain-remote` connector (set up per `docs/voice.md`); load a tool's schema
+separate, short-lived session. The `brain-connector` plugin, installed on the claude.ai
+account, tells a new session to read this note (seen in December 2026; Duet may change).
+Nothing there pulls the brain or checks for a journal entry: each session has to follow this
+note. They reach the brain through the `brain-remote` connector (set up per `docs/voice.md`); load a tool's schema
 before its first call.
 
 **Why:** Duet keeps its own memory, and a project that lives half there and half in the

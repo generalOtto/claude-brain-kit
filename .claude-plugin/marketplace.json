@@ -1,6 +1,6 @@
 {
   "name": "claude-brain-kit",
-  "description": "Your Claude, the same collaborator on every device — a git-backed personal brain. Plugins: brain (session sync, writes, skills) and brain-remote (remote brain MCP for clone-less sessions).",
+  "description": "Your Claude, the same collaborator on every device — a git-backed personal brain. Plugins: brain (session sync, writes, skills), brain-connector (loads the brain in Claude Duet, Cowork and cloud sessions, from your claude.ai account) and brain-remote (remote brain MCP for clone-less sessions).",
   "owner": { "name": "claude-brain-kit" },
   "plugins": [
     {
@@ -8,6 +8,13 @@
       "source": "./plugins/brain",
       "description": "Session-start auto-pull of your brain clone, a Stop-hook journal guard, concurrency-safe writes (brain-write.sh), zero-friction secrets + login keepalive, plugin auto-update, a daily template-update check, and the /brain:setup, /brain:update, /brain:todos, /brain:idea, write and profile skills.",
       "version": "1.6.0",
+      "category": "productivity"
+    },
+    {
+      "name": "brain-connector",
+      "source": "./plugins/brain-connector",
+      "description": "For your claude.ai account: tells a session without a local clone (Claude Duet, Cowork, cloud) to load the brain through the brain-remote connector. Silent on a computer that has the brain plugin or a clone.",
+      "version": "1.0.0",
       "category": "productivity"
     },
     {

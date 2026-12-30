@@ -103,6 +103,7 @@ ideas/         idea seeds, filed by category the moment you say "idea: …"
 pointers/      where external things live (incl. the secrets policy)
 journal/       dated log of the sessions that mattered
 plugins/       brain/ (the Claude Code plugin: sync hook, brain-write.sh, skills)
+               · brain-connector/ (for your claude.ai account: loads the brain in Claude Duet and Cowork)
                · brain-remote/ (registers your brain MCP server for clone-less sessions, if needed)
 tools/         brain-remote/ (the optional remote MCP server — voice mode + connector writes)
 tests/         the plugin's test suite

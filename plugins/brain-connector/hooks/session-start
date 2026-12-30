@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+# session-start — SessionStart hook of the brain-connector plugin.
+# Prints one line in a session that has no brain clone and no brain plugin (Claude Duet, Cowork,
+# a cloud session), and nothing anywhere else.
+#
+# The plugin is installed on the claude.ai account, and Claude Code syncs account plugins onto
+# every computer signed in to it. There the brain plugin does this job, so any sign of a clone or
+# of that plugin keeps this hook silent:
+#   $BRAIN_DIR, a mention of brain@claude-brain-kit in ~/.claude/settings.json (installed, or its
+#   brain_dir option set), or ~/claude-brain.
+#
+# Reads no notes, uses no network, writes nothing, always exits 0. It cannot call the connector
+# itself, and cannot see whether the connector is there, so the line says when to ignore it.
+[ -n "${BRAIN_DIR:-}" ] && exit 0
+grep -q '"brain@claude-brain-kit"' "$HOME/.claude/settings.json" 2>/dev/null && exit 0
+[ -e "$HOME/claude-brain" ] && exit 0
+echo "brain: no local clone here, so the brain is reached through the brain-remote connector. If its tools are listed (brain_index, brain_read), load a tool's schema first. In Claude Duet, read conventions/claude-duet.md with brain_read and follow it; elsewhere call brain_index with bootloader: true and follow the bootloader. No hook checks the journal here, so write the day's entry yourself. If the tools are not listed, ignore this line."
+exit 0
