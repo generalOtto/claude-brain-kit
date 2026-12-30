@@ -62,10 +62,11 @@ Three things make it work:
    Plugins > Add**, then either the marketplace `generalOtto/claude-brain-kit` or an upload
    of the zipped `plugins/brain-connector` folder. It tells each new session to load the
    brain. The `brain` plugin itself cannot go there: claude.ai refuses a plugin with a
-   top-level `bin/`. Claude Code syncs account plugins onto your computers too; this one
-   stays silent where it finds the brain plugin or a clone.
-2. Tell Duet once, wherever it keeps standing instructions or memory, where your project
-   notes are.
+   top-level `bin/`. Claude Code syncs account plugins onto your computers too; there its
+   hook stays silent when it finds the brain plugin or a clone (the `load-brain` skill is
+   still listed). On Windows the hook needs Git for Windows, like the brain plugin's.
+2. Tell Duet once, wherever it keeps standing instructions or memory, to follow
+   `conventions/claude-duet.md` in the brain, and where your project notes are.
 3. Keep `conventions/claude-duet.md` current. It is where a new Duet session learns how to
    read and write the brain.
 
@@ -74,8 +75,8 @@ The rules in short: read the project's note before project work, write after eac
 dated journal entry on any day with writes, and runs with nobody in the conversation
 only propose.
 
-In a new Duet session the plugin's line can arrive after the first step, so the note's path
-in Duet's own memory is still worth having. No hook checks for a journal entry there.
+In a new Duet session the plugin's line can arrive after the first step, which is
+why step 2 still matters. No hook checks for a journal entry there.
 
 ## Obsidian as a viewer (optional)
 

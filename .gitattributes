@@ -1,0 +1,2 @@
+# Hook scripts run under bash on every platform; a CRLF checkout breaks them.
+plugins/*/hooks/* text eol=lf
